@@ -2,6 +2,7 @@ package com.frostbyte.launcher.ui.navigation
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Gamepad
@@ -41,12 +42,13 @@ sealed class FrostByteDestination(
     data object Downloads : FrostByteDestination("downloads", "Downloads", Icons.Filled.Download, false)
     data object Performance : FrostByteDestination("performance", "Performance", Icons.Filled.Speed, false)
     data object Storage : FrostByteDestination("storage", "Storage", Icons.Filled.Storage, false)
+    data object RustClients : FrostByteDestination("rust_clients", "Rust Clients", Icons.Filled.Code, false)
     data object Settings : FrostByteDestination("settings", "Settings", Icons.Filled.Settings, false)
 
     companion object {
         val primaryDestinations = listOf(Home, Versions, Profiles, Mods, Shaders)
         val secondaryDestinations = listOf(
-            ResourcePacks, Worlds, Controls, Accounts, Downloads, Performance, Storage, Settings
+            ResourcePacks, Worlds, Controls, Accounts, Downloads, Performance, Storage, RustClients, Settings
         )
         val all = primaryDestinations + secondaryDestinations
     }

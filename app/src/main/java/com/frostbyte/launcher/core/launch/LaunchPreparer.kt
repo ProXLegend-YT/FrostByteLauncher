@@ -38,6 +38,7 @@ class LaunchPreparer(
         ramAllocationMb: Int,
         extraJvmArguments: List<String>,
         identity: LaunchIdentity,
+        performanceProfile: PerformanceProfile = PerformanceProfile.Balanced,
         windowWidth: Int? = null,
         windowHeight: Int? = null
     ): LaunchPreparationResult {
@@ -72,7 +73,8 @@ class LaunchPreparer(
             uuid = identity.uuid,
             accessToken = identity.accessToken,
             windowWidth = windowWidth,
-            windowHeight = windowHeight
+            windowHeight = windowHeight,
+            performanceProfile = performanceProfile
         )
         return LaunchPreparationResult.Ready(config)
     }

@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.frostbyte.launcher.core.common.Loader
+import com.frostbyte.launcher.core.launch.PerformanceProfile
 import com.frostbyte.launcher.core.storage.repository.Profile
 import com.frostbyte.launcher.ui.common.formatRamGb
 import com.frostbyte.launcher.ui.common.frostByteViewModel
@@ -142,7 +143,9 @@ fun ProfilesScreen(
             CreateProfileDialog(
                 errorMessage = uiState.errorMessage,
                 onDismiss = viewModel::dismissCreateDialog,
-                onCreate = viewModel::createProfile
+                onCreate = { name, version, loader, ramGb, perfProfile ->
+                    viewModel.createProfile(name, version, loader, ramGb, perfProfile)
+                }
             )
         }
     }
@@ -254,8 +257,10 @@ private fun ProfileDetailPanel(profile: Profile, launchBlockedReason: String?, o
             InfoRow(label = "Name", value = profile.name)
             InfoRow(label = "Version", value = profile.minecraftVersion)
             InfoRow(label = "Loader", value = profile.loader.displayName)
+            InfoRow(label = "Engine", value = profile.engineDisplayName)
             InfoRow(label = "Java", value = "Java ${profile.javaRuntimeVersion}")
             InfoRow(label = "RAM", value = "${formatRamGb(profile.ramAllocationGb)} GB")
+            InfoRow(label = "Performance", value = profile.performanceProfile.name)
             InfoRow(label = "Location", value = profile.gameDirectory)
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -305,13 +310,15 @@ private fun InfoRow(label: String, value: String) {
 private fun CreateProfileDialog(
     errorMessage: String?,
     onDismiss: () -> Unit,
-    onCreate: (name: String, version: String, loader: Loader, ramGb: Int) -> Unit
+    onCreate: (name: String, version: String, loader: Loader, ramGb: Int, performanceProfile: PerformanceProfile) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var version by remember { mutableStateOf("1.21.1") }
     var loaderExpanded by remember { mutableStateOf(false) }
     var selectedLoader by remember { mutableStateOf(Loader.FABRIC) }
     var ramGb by remember { mutableFloatStateOf(4f) }
+    var perfExpanded by remember { mutableStateOf(false) }
+    var selectedPerfProfile by remember { mutableStateOf(PerformanceProfile.Balanced) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -361,6 +368,36 @@ private fun CreateProfileDialog(
                         }
                     }
                 }
+                // Performance Profile dropdown
+                ExposedDropdownMenuBox(
+                    expanded = perfExpanded,
+                    onExpandedChange = { perfExpanded = it }
+                ) {
+                    OutlinedTextField(
+                        value = selectedPerfProfile.name,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Performance Profile") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = perfExpanded) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .menuAnchor()
+                    )
+                    DropdownMenu(
+                        expanded = perfExpanded,
+                        onDismissRequest = { perfExpanded = false }
+                    ) {
+                        PerformanceProfile.entries.forEach { profile ->
+                            DropdownMenuItem(
+                                text = { Text(profile.name) },
+                                onClick = {
+                                    selectedPerfProfile = profile
+                                    perfExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
                 Column {
                     Text("RAM: ${ramGb.toInt()} GB", style = MaterialTheme.typography.bodyMedium)
                     Slider(
@@ -376,7 +413,7 @@ private fun CreateProfileDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onCreate(name, version, selectedLoader, ramGb.toInt()) }) {
+            TextButton(onClick = { onCreate(name, version, selectedLoader, ramGb.toInt(), selectedPerfProfile) }) {
                 Text("Create")
             }
         },

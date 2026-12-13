@@ -23,8 +23,100 @@ data class LaunchConfig(
     val accessToken: String,
     val userType: String = "msa", // "msa" per Section 5 - Microsoft accounts only, no offline/legacy type ever produced here
     val windowWidth: Int? = null,
-    val windowHeight: Int? = null
+    val windowHeight: Int? = null,
+    /** Performance profile to use for JVM optimization */
+    val performanceProfile: PerformanceProfile = PerformanceProfile.Balanced
 )
+
+/**
+ * Performance profiles for JVM optimization targeting different FPS goals.
+ * Each profile tunes GC, memory, and JIT compilation for Minecraft.
+ */
+enum class PerformanceProfile {
+    /** Conservative - safe defaults, minimal optimization */
+    Conservative,
+    /** Balanced - good FPS with stability, recommended for most devices */
+    Balanced,
+    /** High Performance - aggressive optimization for maximum FPS */
+    HighPerformance,
+    /** Extreme - maximum FPS, may be unstable on some devices */
+    Extreme,
+    /** Custom - user-defined JVM arguments */
+    Custom
+}
+
+/**
+ * JVM argument presets for each performance profile.
+ * These are optimized for Minecraft on Android (Termux/OpenJDK).
+ */
+object JvmArgumentPresets {
+
+    private const val BASE_ARGS = """
+        -XX:+UseZGC
+        -XX:+ZGenerational
+        -XX:+AlwaysPreTouch
+        -XX:+ParallelRefProcEnabled
+        -XX:MaxGCPauseMillis=16
+        -XX:G1HeapRegionSize=16M
+        -XX:+UnlockExperimentalVMOptions
+        -XX:+DisableExplicitGC
+        -Djava.net.preferIPv4Stack=true
+        -Dfml.ignoreInvalidMinecraftCertificates=true
+        -Dfml.ignorePatchDiscrepancies=true
+    """.trimIndent()
+
+    fun getArguments(profile: PerformanceProfile, ramMb: Int): List<String> {
+        return when (profile) {
+            PerformanceProfile.Conservative -> listOf(
+                "-Xmx${ramMb}M", "-Xms${ramMb}M",
+                "-XX:+UseG1GC",
+                "-XX:MaxGCPauseMillis=50",
+                "-XX:+ParallelRefProcEnabled",
+                "-XX:+AlwaysPreTouch",
+                "-Djava.net.preferIPv4Stack=true"
+            )
+            PerformanceProfile.Balanced -> (BASE_ARGS + """
+                -Xmx${ramMb}M -Xms${ramMb}M
+                -XX:MaxGCPauseMillis=16
+                -XX:G1HeapRegionSize=16M
+                -XX:InitiatingHeapOccupancyPercent=45
+                -XX:+UseStringDeduplication
+            """).trim().split("\\s+".toRegex()).filter { it.isNotBlank() }
+            PerformanceProfile.HighPerformance -> (BASE_ARGS + """
+                -Xmx${ramMb}M -Xms${ramMb}M
+                -XX:MaxGCPauseMillis=8
+                -XX:G1HeapRegionSize=8M
+                -XX:InitiatingHeapOccupancyPercent=35
+                -XX:+UseStringDeduplication
+                -XX:+UseTransparentHugePages
+                -XX:+PerfDisableSharedMem
+                -XX:CompileThreshold=1000
+                -XX:+TieredCompilation
+                -XX:TieredStopAtLevel=4
+                -Dminecraft.maximumFps=1000
+            """).trim().split("\\s+".toRegex()).filter { it.isNotBlank() }
+            PerformanceProfile.Extreme -> (BASE_ARGS + """
+                -Xmx${ramMb}M -Xms${ramMb}M
+                -XX:MaxGCPauseMillis=4
+                -XX:G1HeapRegionSize=4M
+                -XX:InitiatingHeapOccupancyPercent=30
+                -XX:+UseStringDeduplication
+                -XX:+UseTransparentHugePages
+                -XX:+PerfDisableSharedMem
+                -XX:+UseFastAccessorMethods
+                -XX:+UseFastEmptyMethods
+                -XX:CompileThreshold=500
+                -XX:+TieredCompilation
+                -XX:TieredStopAtLevel=4
+                -XX:ReservedCodeCacheSize=512M
+                -Dminecraft.maximumFps=2000
+                -Dsun.java2d.opengl=true
+                -Dorg.lwjgl.util.Debug=true
+            """).trim().split("\\s+".toRegex()).filter { it.isNotBlank() }
+            PerformanceProfile.Custom -> emptyList() // User provides their own via extraJvmArguments
+        }
+    }
+}
 
 /**
  * Builds the full `java <args>` command line for launching Minecraft. This
@@ -44,14 +136,20 @@ object ArgumentBuilder {
 
     private fun buildJvmArguments(config: LaunchConfig): List<String> {
         val args = mutableListOf<String>()
-        args += "-Xmx${config.ramAllocationMb}M"
-        // Xms matches Xmx (no dynamic heap growth) - avoids a resize pause
-        // during gameplay on a mobile device where every frame matters.
-        args += "-Xms${config.ramAllocationMb}M"
+
+        // Get performance-optimized JVM arguments based on profile
+        val profileArgs = JvmArgumentPresets.getArguments(config.performanceProfile, config.ramAllocationMb)
+        args += profileArgs
+
+        // Always include these essential arguments
         args += "-Djava.library.path=${config.nativesDirectory.absolutePath}"
         args += "-Dminecraft.launcher.brand=FrostByte"
         args += "-Dminecraft.launcher.version=1.0"
+
+        // Add user's custom extra arguments (these override/append to profile args)
         args += config.extraJvmArguments.filter { it.isNotBlank() }
+
+        // Classpath must be last
         args += "-cp"
         args += config.classpathEntries.joinToString(File.pathSeparator) { it.absolutePath }
         return args

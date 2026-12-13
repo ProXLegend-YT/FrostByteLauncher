@@ -1,6 +1,10 @@
 package com.frostbyte.launcher.core.storage.repository
 
 import com.frostbyte.launcher.core.common.FrostByteResult
+import com.frostbyte.launcher.core.common.Loader
+import com.frostbyte.launcher.core.launch.EngineType
+import com.frostbyte.launcher.core.launch.PerformanceProfile
+import com.frostbyte.launcher.core.launch.TorchLaunchConfig
 import com.frostbyte.launcher.core.storage.db.ProfileDao
 import com.frostbyte.launcher.core.storage.db.ProfileEntity
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +38,7 @@ class ProfileRepository(private val dao: ProfileDao) {
                     name = draft.name,
                     minecraftVersion = draft.minecraftVersion,
                     loader = draft.loader,
+                    engineType = draft.engineType,
                     javaRuntimeVersion = draft.javaRuntimeVersion,
                     ramAllocationMb = draft.ramAllocationMb,
                     jvmArguments = draft.jvmArguments,
@@ -41,7 +46,9 @@ class ProfileRepository(private val dao: ProfileDao) {
                     resolutionHeight = draft.resolutionHeight,
                     gameDirectory = draft.gameDirectory,
                     lastPlayedEpochMillis = null,
-                    isDefault = false
+                    isDefault = false,
+                    torchConfig = draft.torchConfig,
+                    performanceProfile = draft.performanceProfile
                 )
             )
             FrostByteResult.Success(id)
@@ -86,6 +93,7 @@ private fun ProfileEntity.toDomain() = Profile(
     name = name,
     minecraftVersion = minecraftVersion,
     loader = loader,
+    engineType = engineType,
     javaRuntimeVersion = javaRuntimeVersion,
     ramAllocationMb = ramAllocationMb,
     jvmArguments = jvmArguments,
@@ -93,7 +101,9 @@ private fun ProfileEntity.toDomain() = Profile(
     resolutionHeight = resolutionHeight,
     gameDirectory = gameDirectory,
     lastPlayedEpochMillis = lastPlayedEpochMillis,
-    isDefault = isDefault
+    isDefault = isDefault,
+    torchConfig = torchConfig,
+    performanceProfile = performanceProfile
 )
 
 private fun Profile.toEntity() = ProfileEntity(
@@ -101,6 +111,7 @@ private fun Profile.toEntity() = ProfileEntity(
     name = name,
     minecraftVersion = minecraftVersion,
     loader = loader,
+    engineType = engineType,
     javaRuntimeVersion = javaRuntimeVersion,
     ramAllocationMb = ramAllocationMb,
     jvmArguments = jvmArguments,
@@ -108,5 +119,7 @@ private fun Profile.toEntity() = ProfileEntity(
     resolutionHeight = resolutionHeight,
     gameDirectory = gameDirectory,
     lastPlayedEpochMillis = lastPlayedEpochMillis,
-    isDefault = isDefault
+    isDefault = isDefault,
+    torchConfig = torchConfig,
+    performanceProfile = performanceProfile
 )

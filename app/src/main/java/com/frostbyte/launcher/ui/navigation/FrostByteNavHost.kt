@@ -13,6 +13,7 @@ import com.frostbyte.launcher.ui.screens.mods.ModsScreen
 import com.frostbyte.launcher.ui.screens.performance.PerformanceScreen
 import com.frostbyte.launcher.ui.screens.profiles.ProfilesScreen
 import com.frostbyte.launcher.ui.screens.resourcepacks.ResourcePacksScreen
+import com.frostbyte.launcher.ui.screens.rustclients.RustClientsScreen
 import com.frostbyte.launcher.ui.screens.settings.SettingsScreen
 import com.frostbyte.launcher.ui.screens.shaders.ShadersScreen
 import com.frostbyte.launcher.ui.screens.storage.StorageScreen
@@ -41,6 +42,7 @@ fun FrostByteNavHost(
         composable(FrostByteDestination.Downloads.route) { DownloadsScreen() }
         composable(FrostByteDestination.Performance.route) { PerformanceScreen() }
         composable(FrostByteDestination.Storage.route) { StorageScreen() }
+        composable(FrostByteDestination.RustClients.route) { RustClientsScreen(onNavigate = { /* TODO */ }) }
         composable(FrostByteDestination.Settings.route) { SettingsScreen() }
     }
 }

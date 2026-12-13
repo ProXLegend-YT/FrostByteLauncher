@@ -1,0 +1,16 @@
+# Gradle
+.gradle/
+build/
+*.iml
+
+# IDE
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local properties
+local.properties
