@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.frostbyte.launcher.core.auth.AuthRepository
 import com.frostbyte.launcher.core.common.FrostByteResult
 import com.frostbyte.launcher.core.common.Loader
-import com.frostbyte.launcher.core.launch.PerformanceProfile
 import com.frostbyte.launcher.core.storage.repository.Profile
 import com.frostbyte.launcher.core.storage.repository.ProfileDraft
 import com.frostbyte.launcher.core.storage.repository.ProfileRepository
@@ -72,7 +71,7 @@ class ProfilesViewModel(
         transientState.update { it.copy(isCreateDialogOpen = false) }
     }
 
-    fun createProfile(name: String, minecraftVersion: String, loader: Loader, ramGb: Int, performanceProfile: PerformanceProfile = PerformanceProfile.Balanced) {
+    fun createProfile(name: String, minecraftVersion: String, loader: Loader, ramGb: Int) {
         viewModelScope.launch {
             val result = repository.createProfile(
                 ProfileDraft(
@@ -80,8 +79,7 @@ class ProfilesViewModel(
                     minecraftVersion = minecraftVersion,
                     loader = loader,
                     ramAllocationMb = ramGb * 1024,
-                    gameDirectory = "profiles/${name.lowercase().replace(" ", "_")}",
-                    performanceProfile = performanceProfile
+                    gameDirectory = "profiles/${name.lowercase().replace(" ", "_")}"
                 )
             )
             when (result) {
